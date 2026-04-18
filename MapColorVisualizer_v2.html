@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Map Coloring — Maharashtra Visualizer</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#07090f;color:#e2e8f8;font-family:'Segoe UI',system-ui,sans-serif;font-size:13px}
+
+:root{
+  --bg:#07090f;--bg2:#0d1117;--bg3:#111827;
+  --surface:#161d2e;--surface2:#1e2740;
+  --border:#1f2a45;--border2:#2d3d62;
+  --text:#e2e8f8;--muted:#6b7aab;
+  --accent:#7c6dfa;--accent2:#fa6d8a;
+  --green:#00dfa2;--amber:#f5a623;--red:#ff4d6d;--blue:#38bdf8;
+  --c1:#7c6dfa;--c2:#fa6d8a;--c3:#00dfa2;--c4:#f5a623;
+  --c5:#38bdf8;--c6:#f472b6;--c7:#a3e635;--c8:#fb923c;
+  --mono:'Cascadia Code','Fira Code','Consolas',monospace;
+  --r:10px;--rl:16px;
+}
+
+/* ── LAYOUT ── */
+body{display:grid;grid-template-rows:52px 58px 1fr;grid-template-columns:240px 1fr 280px}
+
+/* HEADER spans full width */
+#hdr{
+  grid-column:1/-1;
+  background:var(--bg2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 18px;gap:16px;
+}
+.logo{font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.logo-gem{width:26px;height:26px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px}
+.logo em{color:var(--accent);font-style:normal}
+.apills{display:flex;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:3px}
+.apill{background:none;border:none;color:var(--muted);font-family:inherit;font-size:12px;font-weight:600;padding:5px 14px;border-radius:6px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.apill:hover{color:var(--text);background:var(--surface)}
+.apill.on{background:var(--accent);color:#fff}
+.badge{margin-left:auto;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:11px;font-weight:700;padding:4px 14px;border-radius:20px;letter-spacing:.5px;white-space:nowrap}
+
+/* STATS BAR */
+#stats{
+  grid-column:1/-1;
+  background:var(--bg2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 20px;gap:0;
+}
+.si{display:flex;flex-direction:column;align-items:center;padding:0 20px;border-right:1px solid var(--border)}
+.si:last-of-type{border-right:none}
+.sn{font-size:20px;font-weight:800;color:var(--accent);line-height:1;font-variant-numeric:tabular-nums}
+.sl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+.si.g .sn{color:var(--green)}.si.a .sn{color:var(--amber)}.si.r .sn{color:var(--red)}
+.hero{margin-left:20px;flex:1}
+.hero h1{font-size:16px;font-weight:800;letter-spacing:-.3px}
+.hero p{font-size:11px;color:var(--muted)}
+.hero .ac{color:var(--accent)}
+
+/* LEFT PANEL */
+#lpanel{
+  grid-row:3;grid-column:1;
+  background:var(--bg2);border-right:1px solid var(--border);
+  overflow-y:auto;overflow-x:hidden;
+  padding:10px;display:flex;flex-direction:column;gap:7px;
+}
+#lpanel::-webkit-scrollbar{width:3px}
+#lpanel::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* RIGHT PANEL */
+#rpanel{
+  grid-row:3;grid-column:3;
+  background:var(--bg2);border-left:1px solid var(--border);
+  overflow-y:auto;overflow-x:hidden;
+  padding:10px;display:flex;flex-direction:column;gap:7px;
+}
+#rpanel::-webkit-scrollbar{width:3px}
+#rpanel::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* CARDS */
+.card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px}
+.ct{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:8px}
+
+/* PRESET GRID */
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.pb{background:var(--surface);border:1px solid var(--border);color:var(--muted);font-family:inherit;font-size:11px;font-weight:600;padding:7px 4px;border-radius:7px;cursor:pointer;transition:all .2s;text-align:center}
+.pb:hover{border-color:var(--accent);color:var(--text)}
+.pb.on{border-color:var(--accent);background:rgba(124,109,250,.18);color:var(--accent)}
+
+/* ALGO INFO */
+.an{font-size:15px;font-weight:800;color:var(--accent);margin-bottom:2px}
+.ax{font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:5px}
+.ax b{color:var(--amber)}
+.ad{font-size:11px;color:var(--muted);line-height:1.5}
+
+/* BUTTONS */
+.brow{display:flex;gap:6px}
+.btn{flex:1;border:none;border-radius:8px;font-family:inherit;font-size:13px;font-weight:700;padding:10px 6px;cursor:pointer;transition:all .18s}
+.btn-run{background:var(--accent);color:#fff}
+.btn-run:hover{background:#6457e8;transform:translateY(-1px)}
+.btn-step{background:var(--surface2);color:var(--text);border:1px solid var(--border2)}
+.btn-step:hover{border-color:var(--accent);color:var(--accent)}
+.btn-reset{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-reset:hover{color:var(--red);border-color:var(--red)}
+.kb-hint{font-size:10px;color:var(--muted);display:flex;gap:10px;margin-top:6px;flex-wrap:wrap}
+.kb{background:var(--surface);border:1px solid var(--border2);border-radius:4px;padding:1px 5px;font-family:var(--mono);font-size:9px}
+
+/* METRICS */
+.mrow{display:flex;gap:6px;margin-top:2px}
+.mchip{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px;text-align:center}
+.mchip .mn{font-size:18px;font-weight:800;color:var(--red);line-height:1}
+.mchip .ml{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.mchip.g .mn{color:var(--green)}.mchip.a .mn{color:var(--amber)}
+
+/* LOG */
+.log-box{height:170px;overflow-y:auto;font-family:var(--mono);font-size:10px;display:flex;flex-direction:column;gap:2px}
+.log-box::-webkit-scrollbar{width:2px}
+.log-box::-webkit-scrollbar-thumb{background:var(--border2)}
+.le{padding:2px 0;border-bottom:1px solid rgba(31,42,69,.4)}
+.li{color:var(--muted)}.la{color:var(--green)}.lc{color:var(--amber)}.lb{color:var(--red)}.ls{color:var(--accent);font-weight:700}.lf{color:var(--red);font-weight:700}
+
+/* CENTER: canvas + explainer */
+#center{
+  grid-row:3;grid-column:2;
+  display:grid;
+  grid-template-rows:1fr 220px;
+  overflow:hidden;
+}
+
+#canvas-wrap{
+  position:relative;
+  background:var(--bg);
+  background-image:
+    radial-gradient(ellipse 60% 50% at 20% 80%,rgba(124,109,250,.07) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 50% at 80% 20%,rgba(250,109,138,.06) 0%,transparent 60%);
+  overflow:hidden;
+  border-bottom:1px solid var(--border);
+}
+#graph-svg{width:100%;height:100%;display:block}
+
+/* STEP LABEL on canvas */
+#step-pill{
+  position:absolute;top:12px;left:50%;transform:translateX(-50%);
+  background:var(--bg2);border:1px solid var(--border2);
+  border-radius:24px;padding:7px 20px;
+  font-size:12px;font-weight:600;color:var(--muted);
+  pointer-events:none;white-space:nowrap;
+  transition:border-color .3s,color .3s;
+  max-width:80%;text-align:center;white-space:normal;
+}
+#step-pill.assign{border-color:var(--green);color:var(--green)}
+#step-pill.backtrack{border-color:var(--red);color:var(--red)}
+#step-pill.check{border-color:var(--amber);color:var(--amber)}
+#step-pill.success{border-color:var(--green);color:var(--green);font-size:14px}
+#step-pill.fail{border-color:var(--red);color:var(--red)}
+
+/* RESULT BANNER */
+.rb{position:absolute;top:52px;left:50%;transform:translateX(-50%);padding:9px 26px;border-radius:30px;font-size:13px;font-weight:700;letter-spacing:.3px;animation:fi .4s ease;z-index:10;white-space:nowrap}
+.rb.s{background:rgba(0,223,162,.12);border:1px solid var(--green);color:var(--green)}
+.rb.f{background:rgba(255,77,109,.12);border:1px solid var(--red);color:var(--red)}
+@keyframes fi{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* ═══ BACKTRACKING EXPLAINER PANEL ═══ */
+#explainer{
+  background:var(--bg2);
+  border-top:2px solid var(--accent);
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+}
+#exp-header{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 14px;
+  background:linear-gradient(90deg,rgba(124,109,250,.15),transparent);
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+#exp-header h3{font-size:12px;font-weight:700;color:var(--accent)}
+#exp-header span{font-size:10px;color:var(--muted)}
+#exp-title{font-size:11px;font-weight:600;color:var(--text);margin-left:auto;white-space:nowrap}
+
+#exp-body{
+  flex:1;
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  gap:0;
+  overflow:hidden;
+  min-height:0;
+}
+
+/* Explainer sections */
+.exp-sec{
+  padding:8px 10px;
+  border-right:1px solid var(--border);
+  overflow:hidden;
+  display:flex;flex-direction:column;gap:4px;
+}
+.exp-sec:last-child{border-right:none}
+.exp-sec-title{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px;flex-shrink:0}
+
+/* Color bar — shows vertex's color assignments */
+#color-bar{
+  display:flex;gap:4px;flex-wrap:wrap;align-items:flex-start;
+  overflow-y:auto;
+}
+.vnode{
+  display:flex;flex-direction:column;align-items:center;
+  gap:2px;
+}
+.vn-circle{
+  width:32px;height:32px;border-radius:50%;
+  border:2px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:9px;font-weight:700;color:#fff;
+  transition:all .3s;
+  flex-shrink:0;
+}
+.vn-label{font-size:8px;color:var(--muted);text-align:center;max-width:36px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vn-color{font-size:7px;font-weight:700;height:10px;line-height:10px}
+
+/* Backtrack trace */
+#bt-trace{
+  overflow-y:auto;flex:1;
+  display:flex;flex-direction:column;gap:3px;
+}
+.bt-event{
+  display:flex;align-items:flex-start;gap:6px;
+  padding:3px 6px;border-radius:5px;
+  font-size:10px;line-height:1.4;
+  flex-shrink:0;
+}
+.bt-event.assign{background:rgba(0,223,162,.08);border-left:2px solid var(--green)}
+.bt-event.check{background:rgba(245,166,35,.06);border-left:2px solid var(--amber)}
+.bt-event.backtrack{background:rgba(255,77,109,.1);border-left:2px solid var(--red)}
+.bt-event.info{background:rgba(124,109,250,.06);border-left:2px solid var(--accent)}
+.bt-event.success{background:rgba(0,223,162,.12);border-left:2px solid var(--green)}
+.bt-event .ev-icon{font-size:11px;flex-shrink:0;margin-top:1px}
+.bt-event .ev-text{flex:1;color:var(--text)}
+.bt-event .ev-text small{display:block;color:var(--muted);font-size:9px}
+
+/* Call stack */
+#call-stack{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:2px}
+.cs-frame{
+  display:flex;align-items:center;gap:6px;
+  padding:4px 7px;border-radius:5px;
+  background:var(--surface);border:1px solid var(--border);
+  font-family:var(--mono);font-size:10px;
+  transition:all .3s;flex-shrink:0;
+}
+.cs-frame.active{background:rgba(124,109,250,.15);border-color:var(--accent)}
+.cs-frame.done{opacity:.45}
+.cs-frame.failed{background:rgba(255,77,109,.1);border-color:var(--red)}
+.cs-depth{width:16px;height:16px;border-radius:3px;background:var(--border2);display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--muted);flex-shrink:0}
+.cs-text{flex:1;color:var(--text)}
+.cs-badge{font-size:9px;padding:1px 5px;border-radius:10px;font-weight:700}
+.cs-badge.g{background:rgba(0,223,162,.15);color:var(--green)}
+.cs-badge.r{background:rgba(255,77,109,.15);color:var(--red)}
+.cs-badge.a{background:rgba(245,166,35,.15);color:var(--amber)}
+
+/* RIGHT PANEL items */
+.cmp-table{font-size:11px}
+.cmp-head,.cmp-row{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:3px;margin-bottom:3px;align-items:center}
+.cmp-head{color:var(--muted);font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid var(--border);padding-bottom:4px;margin-bottom:6px}
+.cmp-lbl{color:var(--muted);font-size:10px}
+.c-bt{color:var(--accent)}.c-gr{color:var(--amber)}.c-wp{color:var(--green)}
+.yes{color:var(--green);font-weight:700}.no{color:var(--red);font-weight:700}.maybe{color:var(--amber);font-weight:700}
+.mn{font-family:var(--mono);font-size:9px}
+
+/* Code */
+.ctabs{display:flex;gap:3px;margin-bottom:6px}
+.ctab{background:var(--surface);border:1px solid var(--border);color:var(--muted);font-family:inherit;font-size:10px;font-weight:600;padding:3px 9px;border-radius:5px;cursor:pointer;transition:all .2s}
+.ctab:hover{color:var(--text)}
+.ctab.on{border-color:var(--accent);color:var(--accent);background:rgba(124,109,250,.12)}
+.cpre{background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:10px;font-family:var(--mono);font-size:9.5px;color:var(--text);line-height:1.75;overflow:auto;white-space:pre;max-height:190px}
+.cpre::-webkit-scrollbar{width:2px;height:2px}
+.cpre::-webkit-scrollbar-thumb{background:var(--border2)}
+.kw{color:var(--accent)}.fn{color:var(--amber)}.cm{color:var(--muted)}.val{color:var(--green)}
+
+/* Legend */
+.leg-wrap{display:flex;flex-wrap:wrap;gap:5px}
+.leg-item{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--muted)}
+.leg-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+/* How BT works */
+.bt-guide{font-size:11px;color:var(--muted);line-height:1.7}
+.bt-guide div{margin-bottom:3px}
+
+/* Graph node/edge */
+.g-edge{stroke:#1f2a45;stroke-width:2;transition:stroke .3s,stroke-width .3s}
+.g-edge.conflict{stroke:#ff4d6d;stroke-width:3.5;stroke-dasharray:5 3}
+.g-edge.highlight{stroke:rgba(255,255,255,.3);stroke-width:2.5}
+.g-node circle{fill:#161d2e;stroke:#2d3d62;stroke-width:2;transition:all .35s}
+.g-node text{fill:#e2e8f8;font-size:11px;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none;font-family:'Segoe UI',sans-serif}
+.g-node .sub{fill:#6b7aab;font-size:8px;dominant-baseline:auto}
+
+/* Modal */
+#modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:999;backdrop-filter:blur(6px)}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);padding:28px;width:380px}
+.modal h3{font-size:18px;font-weight:800;margin-bottom:6px}
+.modal p{font-size:12px;color:var(--muted);margin-bottom:18px}
+.mrow{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.mrow label{font-size:11px;color:var(--muted)}
+.mrow input{background:var(--bg3);border:1px solid var(--border2);border-radius:7px;color:var(--text);font-family:var(--mono);font-size:13px;padding:8px 12px;outline:none;width:100%}
+.mrow input:focus{border-color:var(--accent)}
+.mbtns{display:flex;gap:10px}
+
+/* Speed slider */
+.sl-row{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px}
+.sl-val{color:var(--text);font-weight:600}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="hdr">
+  <div class="logo"><div class="logo-gem">◈</div><span>GraphColor<em>.lab</em></span></div>
+  <div class="apills">
+    <button class="apill on" data-algo="backtracking">Backtracking</button>
+    <button class="apill" data-algo="greedy">Greedy</button>
+    <button class="apill" data-algo="welshpowell">Welsh–Powell</button>
+  </div>
+  <div class="badge">DAA Project</div>
+</div>
+
+<!-- STATS -->
+<div id="stats">
+  <div class="si"><div class="sn" id="s-v">0</div><div class="sl">Vertices</div></div>
+  <div class="si"><div class="sn" id="s-e">0</div><div class="sl">Edges</div></div>
+  <div class="si g"><div class="sn" id="s-c">0</div><div class="sl">Colors</div></div>
+  <div class="si a"><div class="sn" id="s-st">0</div><div class="sl">Steps</div></div>
+  <div class="si r"><div class="sn" id="s-bt">0</div><div class="sl">Backtracks</div></div>
+  <div class="hero">
+    <h1>Maharashtra Map Coloring <span class="ac">Visualizer</span></h1>
+    <p>Watch backtracking assign colors to Maharashtra districts — no two neighboring districts share a color.</p>
+  </div>
+</div>
+
+<!-- LEFT PANEL -->
+<div id="lpanel">
+  <div class="card">
+    <div class="ct">Graph Presets</div>
+    <div class="pgrid">
+      <button class="pb on" data-preset="maharashtra">Maharashtra</button>
+      <button class="pb" data-preset="backtrack_demo">BT Demo ★</button>
+      <button class="pb" data-preset="petersen">Petersen</button>
+      <button class="pb" data-preset="custom">Custom</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct">Algorithm</div>
+    <div class="an" id="a-name">Backtracking</div>
+    <div class="ax">Time: <b id="a-time">O(mᵛ)</b> &nbsp;|&nbsp; Space: <b id="a-space">O(V)</b></div>
+    <div class="ad" id="a-desc">Tries each color for every vertex. When a conflict is found, it undoes the assignment (backtracks) and tries the next color — guaranteeing a minimal optimal solution.</div>
+  </div>
+
+  <div class="card">
+    <div class="ct">Speed</div>
+    <div class="sl-row">Visualization Speed <span class="sl-val" id="spv">Medium</span></div>
+    <input type="range" id="sp-sl" min="1" max="5" value="3" style="width:100%;accent-color:var(--accent)"/>
+  </div>
+
+  <div class="card">
+    <div class="brow">
+      <button class="btn btn-run" id="btn-run">▶ Run</button>
+      <button class="btn btn-step" id="btn-step">Step</button>
+      <button class="btn btn-reset" id="btn-reset">Reset</button>
+    </div>
+    <div class="kb-hint">
+      <span><span class="kb">Space</span> Play/Pause</span>
+      <span><span class="kb">S</span> Step</span>
+      <span><span class="kb">R</span> Reset</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct">Backtrack Metrics</div>
+    <div class="mrow">
+      <div class="mchip"><div class="mn" id="bt-c">0</div><div class="ml">Backtracks</div></div>
+      <div class="mchip g"><div class="mn" id="as-c">0</div><div class="ml">Assigns</div></div>
+      <div class="mchip a"><div class="mn" id="ch-c">0</div><div class="ml">Checks</div></div>
+    </div>
+  </div>
+
+  <div class="card" style="flex:1">
+    <div class="ct">Execution Log</div>
+    <div class="log-box" id="log-box">
+      <div class="le li">Ready — select a preset and press Run.</div>
+    </div>
+  </div>
+</div>
+
+<!-- CENTER -->
+<div id="center">
+  <!-- GRAPH CANVAS -->
+  <div id="canvas-wrap">
+    <svg id="graph-svg"></svg>
+    <div id="step-pill">Select a preset and press ▶ Run to begin</div>
+  </div>
+
+  <!-- BACKTRACKING EXPLAINER -->
+  <div id="explainer">
+    <div id="exp-header">
+      <div style="width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1.5s infinite"></div>
+      <h3>Live Backtracking Explainer</h3>
+      <span>— Watch how color assignment and backtracking happens step by step</span>
+      <div id="exp-title">Waiting to start…</div>
+    </div>
+    <div id="exp-body">
+      <!-- Section 1: Color Assignment State -->
+      <div class="exp-sec">
+        <div class="exp-sec-title">🎨 Current Color Assignments</div>
+        <div id="color-bar"></div>
+      </div>
+      <!-- Section 2: Step-by-step trace -->
+      <div class="exp-sec">
+        <div class="exp-sec-title">📋 Step Trace</div>
+        <div id="bt-trace">
+          <div class="bt-event info"><span class="ev-icon">ℹ</span><div class="ev-text">Algorithm steps will appear here as you run it.<small>Each assign, check, and backtrack is shown.</small></div></div>
+        </div>
+      </div>
+      <!-- Section 3: Recursive call stack -->
+      <div class="exp-sec">
+        <div class="exp-sec-title">📚 Recursive Call Stack</div>
+        <div id="call-stack">
+          <div style="font-size:10px;color:var(--muted);padding:4px">Call frames will appear here showing the recursion depth.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RIGHT PANEL -->
+<div id="rpanel">
+
+  <div class="card">
+    <div class="ct">Algorithm Comparison</div>
+    <div class="cmp-table">
+      <div class="cmp-head"><div></div><div class="c-bt">Backtrack</div><div class="c-gr">Greedy</div><div class="c-wp">Welsh-P</div></div>
+      <div class="cmp-row"><div class="cmp-lbl">Optimal?</div><div class="c-bt yes">Yes</div><div class="c-gr no">No</div><div class="c-wp maybe">Often</div></div>
+      <div class="cmp-row"><div class="cmp-lbl">Time</div><div class="c-bt mn">O(mᵛ)</div><div class="c-gr mn">O(V²)</div><div class="c-wp mn">O(V²)</div></div>
+      <div class="cmp-row"><div class="cmp-lbl">Space</div><div class="c-bt mn">O(V)</div><div class="c-gr mn">O(V)</div><div class="c-wp mn">O(V)</div></div>
+      <div class="cmp-row"><div class="cmp-lbl">Backtracks</div><div class="c-bt yes">Yes</div><div class="c-gr no">No</div><div class="c-wp no">No</div></div>
+      <div class="cmp-row"><div class="cmp-lbl">Min Colors</div><div class="c-bt yes">Always</div><div class="c-gr no">Maybe</div><div class="c-wp maybe">Often</div></div>
+      <div class="cmp-row"><div class="cmp-lbl">Complete?</div><div class="c-bt yes">Yes</div><div class="c-gr no">No</div><div class="c-wp no">No</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct">Pseudocode</div>
+    <div class="ctabs">
+      <button class="ctab on" data-code="bt">Backtracking</button>
+      <button class="ctab" data-code="gr">Greedy</button>
+      <button class="ctab" data-code="wp">Welsh–Powell</button>
+    </div>
+    <pre class="cpre" id="code-pre"></pre>
+  </div>
+
+  <div class="card">
+    <div class="ct">Color Legend</div>
+    <div class="leg-wrap" id="legend-wrap"><span style="color:var(--muted);font-size:10px">Run algorithm to see colors</span></div>
+  </div>
+
+  <div class="card">
+    <div class="ct">Backtracking Key</div>
+    <div class="bt-guide">
+      <div><span style="color:var(--green);font-weight:700">✓ ASSIGN</span> — Safe color given to vertex</div>
+      <div><span style="color:var(--amber);font-weight:700">? CHECK</span> — Testing if color causes conflict</div>
+      <div><span style="color:var(--red);font-weight:700">✗ BACKTRACK</span> — Conflict! Undo & try next color</div>
+      <div><span style="color:var(--accent);font-weight:700">↩ RECURSE</span> — Move to next vertex</div>
+      <div><span style="color:var(--green);font-weight:700">★ SOLVED</span> — All vertices colored!</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div id="modal-ov">
+  <div class="modal">
+    <h3>Custom Graph Builder</h3>
+    <p>Define your own graph to visualize backtracking.</p>
+    <div class="mrow"><label>Vertices (3–12):</label><input type="number" id="cv" min="3" max="12" value="5"/></div>
+    <div class="mrow"><label>Edges (e.g. 0-1, 1-2, 2-0):</label><input type="text" id="ce" placeholder="0-1, 1-2, 2-3, 3-0, 0-2"/></div>
+    <div class="mbtns">
+      <button class="btn btn-run" id="modal-ok" style="flex:none;padding:10px 20px">Build</button>
+      <button class="btn btn-reset" id="modal-cancel" style="flex:none;padding:10px 20px">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<style>
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+</style>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  COMPLETE MAP COLORING VISUALIZER  —  Maharashtra Edition
+// ═══════════════════════════════════════════════════════════
+
+const COLORS = ['#7c6dfa','#fa6d8a','#00dfa2','#f5a623','#38bdf8','#f472b6','#a3e635','#fb923c'];
+const COLOR_NAMES = ['Purple','Pink','Green','Amber','Blue','Rose','Lime','Orange'];
+
+// ── GRAPH PRESETS ──────────────────────────────────────────
+const PRESETS = {
+
+  // Maharashtra: 9 key districts with real adjacency
+  maharashtra: {
+    label: 'Maharashtra Districts',
+    n: 9,
+    names: ['Pune','Mumbai','Nashik','Nagpur','Aurangabad','Kolhapur','Solapur','Amravati','Thane'],
+    edges: [
+      [0,1],[0,2],[0,4],[0,6],[0,7],  // Pune neighbors
+      [1,2],[1,8],                     // Mumbai neighbors
+      [2,4],[2,8],                     // Nashik neighbors
+      [3,4],[3,7],                     // Nagpur neighbors
+      [4,5],[4,6],                     // Aurangabad neighbors
+      [5,6],                           // Kolhapur-Solapur
+      [6,7],                           // Solapur-Amravati
+      [7,3],                           // Amravati-Nagpur
+    ],
+    pos: [
+      [270, 280], // Pune
+      [130, 220], // Mumbai
+      [200, 120], // Nashik
+      [490, 110], // Nagpur
+      [340, 180], // Aurangabad
+      [150, 380], // Kolhapur
+      [320, 360], // Solapur
+      [420, 220], // Amravati
+      [120, 150], // Thane
+    ]
+  },
+
+  // Special demo where backtracking DEFINITELY happens with m=3
+  // Triangle + extra vertex forces backtrack
+  backtrack_demo: {
+    label: 'Backtrack Demo ★',
+    n: 6,
+    names: ['A','B','C','D','E','F'],
+    // A-B-C triangle + D connected to A,B,C (needs 4th color) + more
+    edges: [
+      [0,1],[1,2],[2,0],   // triangle A-B-C (chromatic = 3)
+      [0,3],[1,3],[2,3],   // D connects to all → needs color 4, BACKTRACK with m=3!
+      [3,4],[4,5],[5,3],   // triangle D-E-F
+      [0,4],[1,5],
+    ],
+    pos: null // circle layout
+  },
+
+  petersen: {
+    label: 'Petersen Graph',
+    n: 10,
+    names: ['A','B','C','D','E','F','G','H','I','J'],
+    edges: [[0,1],[1,2],[2,3],[3,4],[4,0],[0,5],[1,6],[2,7],[3,8],[4,9],[5,7],[7,9],[9,6],[6,8],[8,5]],
+    pos: null
+  },
+
+  custom: {
+    label: 'Custom',
+    n: 5, names: null,
+    edges: [[0,1],[1,2],[2,3],[3,4],[4,0],[0,2]],
+    pos: null
+  }
+};
+
+const ALGO_META = {
+  backtracking: {name:'Backtracking',time:'O(mᵛ)',space:'O(V)',desc:'Tries each color for every vertex. When a conflict is found, it undoes (backtracks) and tries the next color — guaranteeing a minimal optimal solution.'},
+  greedy:       {name:'Greedy',time:'O(V + E)',space:'O(V)',desc:'Assigns the lowest available color to each vertex in sequence. Fast but may use more colors than optimal.'},
+  welshpowell:  {name:'Welsh–Powell',time:'O(V²)',space:'O(V)',desc:'Sorts vertices by degree (most connections first), then applies greedy. Usually better than simple greedy on dense graphs.'}
+};
+
+const PSEUDO = {
+  bt:`<span class="kw">function</span> <span class="fn">graphColor</span>(graph, m, color[], vertex):
+  <span class="kw">if</span> vertex == V:
+    <span class="kw">return</span> <span class="val">true</span>   <span class="cm">// ★ all colored!</span>
+
+  <span class="kw">for</span> c = <span class="val">1</span> <span class="kw">to</span> m:
+    <span class="kw">if</span> <span class="fn">isSafe</span>(vertex, c, color):
+      color[vertex] = c        <span class="cm">// ✓ ASSIGN</span>
+      <span class="kw">if</span> <span class="fn">graphColor</span>(graph, m,
+           color, vertex+<span class="val">1</span>):
+        <span class="kw">return</span> <span class="val">true</span>
+      color[vertex] = <span class="val">0</span>       <span class="cm">// ✗ BACKTRACK</span>
+
+  <span class="kw">return</span> <span class="val">false</span>   <span class="cm">// no color worked</span>
+
+<span class="kw">function</span> <span class="fn">isSafe</span>(vertex, c, color):
+  <span class="kw">for each</span> neighbor u:
+    <span class="kw">if</span> color[u] == c:
+      <span class="kw">return</span> <span class="val">false</span>   <span class="cm">// conflict!</span>
+  <span class="kw">return</span> <span class="val">true</span>`,
+  gr:`<span class="kw">function</span> <span class="fn">greedyColor</span>(graph, n):
+  color[<span class="val">0</span>] = <span class="val">1</span>   <span class="cm">// color first vertex</span>
+
+  <span class="kw">for</span> v = <span class="val">1</span> <span class="kw">to</span> n-<span class="val">1</span>:
+    available = {<span class="val">1</span>..<span class="val">n</span>}
+
+    <span class="kw">for each</span> neighbor u:
+      <span class="kw">if</span> color[u] != <span class="val">0</span>:
+        available.remove(color[u])
+
+    color[v] = min(available)
+
+  <span class="kw">return</span> color`,
+  wp:`<span class="kw">function</span> <span class="fn">welshPowell</span>(graph, n):
+  <span class="cm">// Sort by degree descending</span>
+  order = sortByDegree(vertices)
+  color = [<span class="val">0</span>] * n
+  c = <span class="val">0</span>
+
+  <span class="kw">while</span> uncolored exist:
+    c++
+    <span class="kw">for</span> v <span class="kw">in</span> order:
+      <span class="kw">if</span> colored: skip
+      <span class="kw">if</span> no neighbor has c:
+        color[v] = c
+  <span class="kw">return</span> color`
+};
+
+// ── ALGORITHMS ────────────────────────────────────────────
+
+function* btGen(adj, n, m) {
+  const color = new Array(n).fill(0);
+  function isSafe(v,c){return adj[v].every(u=>color[u]!==c)}
+
+  function* solve(v, depth) {
+    if(v===n){
+      yield{type:'success',cs:[...color],v,depth,msg:`✓ All ${n} vertices colored! Solution found using ${new Set(color).size} colors.`,detail:''};
+      return true;
+    }
+    yield{type:'recurse',cs:[...color],v,depth,msg:`Entering graphColor(vertex=${v})`,detail:`Now trying to color vertex ${v}`};
+
+    for(let c=1;c<=m;c++){
+      const conflictNeighbors = adj[v].filter(u=>color[u]===c);
+      yield{
+        type:'check',v,c,cs:[...color],depth,
+        msg:`Vertex ${v}: checking color ${c} (${COLOR_NAMES[c-1]})`,
+        detail: conflictNeighbors.length>0
+          ? `CONFLICT! Neighbor(s) [${conflictNeighbors.join(',')}] already have ${COLOR_NAMES[c-1]}`
+          : `Safe! No neighbor of vertex ${v} has ${COLOR_NAMES[c-1]}`
+      };
+
+      if(isSafe(v,c)){
+        color[v]=c;
+        yield{type:'assign',v,c,cs:[...color],depth,msg:`✓ Assign vertex ${v} → ${COLOR_NAMES[c-1]}`,detail:`color[${v}] = ${c} (${COLOR_NAMES[c-1]}). Moving to next vertex.`};
+
+        const sub=solve(v+1,depth+1);let r;
+        while(true){r=sub.next();if(!r.done)yield r.value;else break}
+        if(r.value)return true;
+
+        color[v]=0;
+        yield{type:'backtrack',v,c,cs:[...color],depth,msg:`✗ BACKTRACK! Vertex ${v}: unassign ${COLOR_NAMES[c-1]}`,detail:`Recursion below failed. Reset color[${v}]=0. Try next color.`};
+      }
+    }
+    yield{type:'fail_vertex',v,cs:[...color],depth,msg:`All ${m} colors tried for vertex ${v} — returning false`,detail:`No valid color for vertex ${v} with current assignments.`};
+    return false;
+  }
+
+  yield{type:'info',cs:[...color],v:-1,depth:0,msg:`Starting Backtracking: ${n} vertices, m=${m} colors`,detail:'Recursion begins at vertex 0'};
+  const g=solve(0,0);let r;
+  while(true){r=g.next();if(!r.done)yield r.value;else break}
+  if(!r.value)yield{type:'fail',cs:color,v:-1,depth:0,msg:`✗ No solution with m=${m} colors. Try increasing m.`,detail:'All combinations exhausted.'};
+}
+
+function* greedyGen(adj, n) {
+  const color = new Array(n).fill(0);
+  yield{type:'info',cs:[...color],v:-1,depth:0,msg:`Greedy coloring: ${n} vertices`,detail:'Assign lowest available color to each vertex in order'};
+  for(let v=0;v<n;v++){
+    yield{type:'check',v,cs:[...color],depth:0,msg:`Vertex ${v}: finding lowest available color`,detail:`Checking neighbors: [${adj[v].join(',')}]`};
+    const used=new Set(adj[v].map(u=>color[u]).filter(x=>x>0));
+    let c=1; while(used.has(c))c++;
+    color[v]=c;
+    yield{type:'assign',v,c,cs:[...color],depth:0,msg:`✓ Vertex ${v} → ${COLOR_NAMES[c-1]}`,detail:`Neighbors used: {${[...used].join(',')||'none'}} → assigned color ${c}`};
+  }
+  yield{type:'success',cs:[...color],v:-1,depth:0,msg:`✓ Greedy done! Used ${new Set(color).size} colors.`,detail:'No backtracking needed.'};
+}
+
+function* wpGen(adj, n) {
+  const color = new Array(n).fill(0);
+  const order=[...Array(n).keys()].sort((a,b)=>adj[b].length-adj[a].length);
+  yield{type:'info',cs:[...color],v:-1,depth:0,msg:`Welsh–Powell: vertices sorted by degree desc`,detail:`Order: [${order.join(',')}] | Degrees: ${order.map(v=>`v${v}:${adj[v].length}`).join(', ')}`};
+  let c=0;
+  while(color.some(x=>x===0)){
+    c++;
+    yield{type:'info',cs:[...color],v:-1,depth:0,msg:`── Pass: assigning color ${c} (${COLOR_NAMES[c-1]}) ──`,detail:'Assigning this color to as many non-adjacent uncolored vertices as possible'};
+    for(const v of order){
+      if(color[v]!==0)continue;
+      const nb=new Set(adj[v].map(u=>color[u]));
+      yield{type:'check',v,cs:[...color],depth:0,msg:`Vertex ${v} (degree ${adj[v].length}): try ${COLOR_NAMES[c-1]}?`,detail:`Neighbor colors: {${[...nb].filter(x=>x>0).join(',')||'none'}}`};
+      if(!nb.has(c)){
+        color[v]=c;
+        yield{type:'assign',v,c,cs:[...color],depth:0,msg:`✓ Vertex ${v} → ${COLOR_NAMES[c-1]}`,detail:`Assigned! No neighbor has ${COLOR_NAMES[c-1]}.`};
+      } else {
+        yield{type:'check',v,cs:[...color],depth:0,msg:`Skip vertex ${v}: neighbor has ${COLOR_NAMES[c-1]}`,detail:'Will try in next pass with a different color.'};
+      }
+    }
+  }
+  yield{type:'success',cs:[...color],v:-1,depth:0,msg:`✓ Welsh–Powell: Used ${new Set(color).size} colors.`,detail:'Sorted by degree = smarter greedy!'};
+}
+
+// ── RENDERER ─────────────────────────────────────────────
+
+class Renderer {
+  constructor(el){this.svg=el;this.n=0;this.nodes=[];this.edges=[];this.adj=[];this.names=[];this.nodeEls=[];this.edgeEls=[]}
+
+  load(p){
+    this.n=p.n;this.edges=p.edges.map(e=>[...e]);
+    this.adj=Array.from({length:p.n},()=>[]);
+    for(const[a,b]of this.edges){this.adj[a].push(b);this.adj[b].push(a)}
+    const W=this.svg.clientWidth||640,H=this.svg.clientHeight||380;
+    this.nodes=p.pos?this._scale(p.pos,W,H)
+              :p.label.includes('Petersen')?this._petersen(W,H)
+              :this._circle(p.n,W,H);
+    this.names=p.names||Array.from({length:p.n},(_,i)=>`V${i}`);
+    this.colorState=new Array(p.n).fill(0);
+    this._render();
+  }
+
+  _el(t,a={}){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const[k,v]of Object.entries(a))e.setAttribute(k,v);return e}
+
+  _scale(pos,W,H){
+    const xs=pos.map(p=>p[0]),ys=pos.map(p=>p[1]);
+    const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+    const pad=52;
+    return pos.map(([x,y])=>({x:pad+(x-minX)/(maxX-minX)*(W-2*pad),y:pad+(y-minY)/(maxY-minY)*(H-2*pad)}));
+  }
+  _circle(n,W,H){const cx=W/2,cy=H/2,r=Math.min(W,H)*.37;return Array.from({length:n},(_,i)=>({x:cx+r*Math.cos(2*Math.PI*i/n-Math.PI/2),y:cy+r*Math.sin(2*Math.PI*i/n-Math.PI/2)}))}
+  _petersen(W,H){const cx=W/2,cy=H/2,r1=Math.min(W,H)*.37,r2=Math.min(W,H)*.17,pts=[];for(let i=0;i<5;i++){const a=2*Math.PI*i/5-Math.PI/2;pts.push({x:cx+r1*Math.cos(a),y:cy+r1*Math.sin(a)})}for(let i=0;i<5;i++){const a=2*Math.PI*i/5-Math.PI/2;pts.push({x:cx+r2*Math.cos(a),y:cy+r2*Math.sin(a)})}return pts}
+
+  _render(){
+    this.svg.innerHTML='';this.nodeEls=[];this.edgeEls=[];
+    const defs=this._el('defs');
+    const f=this._el('filter',{id:'glow',x:'-50%',y:'-50%',width:'200%',height:'200%'});
+    const b=this._el('feGaussianBlur',{in:'SourceGraphic',stdDeviation:'5',result:'bl'});
+    const mg=this._el('feMerge');mg.appendChild(this._el('feMergeNode',{in:'bl'}));mg.appendChild(this._el('feMergeNode',{in:'SourceGraphic'}));
+    f.appendChild(b);f.appendChild(mg);defs.appendChild(f);this.svg.appendChild(defs);
+
+    const eg=this._el('g');
+    this.edges.forEach(([a,b])=>{
+      const l=this._el('line',{x1:this.nodes[a].x,y1:this.nodes[a].y,x2:this.nodes[b].x,y2:this.nodes[b].y,class:'g-edge','data-a':a,'data-b':b});
+      eg.appendChild(l);this.edgeEls.push(l);
+    });
+    this.svg.appendChild(eg);
+
+    const ng=this._el('g');
+    for(let i=0;i<this.n;i++){
+      const g=this._el('g',{class:'g-node','data-id':i});
+      const c=this._el('circle',{cx:this.nodes[i].x,cy:this.nodes[i].y,r:26});
+      const t=this._el('text',{x:this.nodes[i].x,y:this.nodes[i].y-4});t.textContent=this.names[i];
+      const s=this._el('text',{x:this.nodes[i].x,y:this.nodes[i].y+10,class:'sub'});s.textContent=`v${i}`;
+      g.appendChild(c);g.appendChild(t);g.appendChild(s);ng.appendChild(g);this.nodeEls.push(g);
+    }
+    this.svg.appendChild(ng);
+  }
+
+  applyColors(cs){
+    this.colorState=[...cs];
+    for(let i=0;i<this.n;i++){
+      const c=cs[i],circ=this.nodeEls[i].querySelector('circle');
+      if(c===0){circ.style.fill='#161d2e';circ.style.stroke='#2d3d62';circ.style.filter=''}
+      else{const col=COLORS[(c-1)%COLORS.length];circ.style.fill=col+'28';circ.style.stroke=col;circ.style.strokeWidth='2.5'}
+    }
+  }
+
+  flashNode(v,type){
+    if(v<0||v>=this.n)return;
+    const circ=this.nodeEls[v].querySelector('circle');
+    if(type==='backtrack'){
+      circ.style.filter='drop-shadow(0 0 12px #ff4d6d)';circ.style.stroke='#ff4d6d';circ.style.strokeWidth='3.5';
+      setTimeout(()=>{const col=this.colorState[v]>0?COLORS[(this.colorState[v]-1)%COLORS.length]:'#2d3d62';circ.style.filter='';circ.style.stroke=col;circ.style.strokeWidth='2.5'},700);
+    } else if(type==='assign'){
+      const col=this.colorState[v]>0?COLORS[(this.colorState[v]-1)%COLORS.length]:'#7c6dfa';
+      circ.style.filter=`drop-shadow(0 0 12px ${col})`;
+      setTimeout(()=>{circ.style.filter=''},500);
+    } else {
+      circ.style.filter='drop-shadow(0 0 8px #f5a623)';
+      setTimeout(()=>{circ.style.filter=''},350);
+    }
+  }
+
+  highlightEdges(v,conflictNeighbors=[]){
+    this.edgeEls.forEach(l=>{
+      const a=+l.getAttribute('data-a'),b=+l.getAttribute('data-b');
+      const touches=a===v||b===v;
+      const neighbor=a===v?b:a;
+      if(touches&&conflictNeighbors.includes(neighbor)){l.classList.add('conflict');l.classList.remove('highlight')}
+      else if(touches){l.classList.add('highlight');l.classList.remove('conflict')}
+      else{l.classList.remove('highlight','conflict')}
+    });
+  }
+
+  clearAll(){
+    this.applyColors(new Array(this.n).fill(0));
+    this.nodeEls.forEach(g=>{const c=g.querySelector('circle');c.style.filter='';c.style.strokeWidth='2'});
+    this.edgeEls.forEach(l=>l.classList.remove('conflict','highlight'));
+  }
+}
+
+// ── EXPLAINER ─────────────────────────────────────────────
+
+class Explainer {
+  constructor(names){this.names=names;this.callStack=[];this.reset()}
+
+  reset(){
+    this.callStack=[];
+    this._renderColorBar(new Array((this.names||[]).length).fill(0));
+    document.getElementById('bt-trace').innerHTML='<div class="bt-event info"><span class="ev-icon">ℹ</span><div class="ev-text">Steps will appear here as you run.<small>Each assign, check, and backtrack is shown.</small></div></div>';
+    document.getElementById('call-stack').innerHTML='<div style="font-size:10px;color:var(--muted);padding:4px">Call frames appear here.</div>';
+    document.getElementById('exp-title').textContent='Waiting to start…';
+  }
+
+  setNames(names){this.names=names}
+
+  _renderColorBar(cs){
+    const bar=document.getElementById('color-bar');
+    bar.innerHTML='';
+    const names=this.names||cs.map((_,i)=>`V${i}`);
+    cs.forEach((c,i)=>{
+      const wrap=document.createElement('div');wrap.className='vnode';
+      const circ=document.createElement('div');circ.className='vn-circle';
+      if(c>0){circ.style.background=COLORS[(c-1)%COLORS.length]+'40';circ.style.borderColor=COLORS[(c-1)%COLORS.length]}
+      else{circ.style.background='#161d2e';circ.style.borderColor='#2d3d62'}
+      circ.textContent=names[i]||(i+'');
+      const lbl=document.createElement('div');lbl.className='vn-label';lbl.textContent=names[i]||`v${i}`;
+      const clbl=document.createElement('div');clbl.className='vn-color';
+      clbl.style.color=c>0?COLORS[(c-1)%COLORS.length]:'transparent';
+      clbl.textContent=c>0?COLOR_NAMES[c-1]:'';
+      wrap.appendChild(circ);wrap.appendChild(lbl);wrap.appendChild(clbl);
+      bar.appendChild(wrap);
+    });
+  }
+
+  _addTrace(step){
+    const trace=document.getElementById('bt-trace');
+    const div=document.createElement('div');
+    div.className='bt-event '+step.type;
+    const icons={assign:'✓',check:'?',backtrack:'✗',info:'→',success:'★',fail:'✗',recurse:'↩',fail_vertex:'✗'};
+    div.innerHTML=`<span class="ev-icon">${icons[step.type]||'·'}</span><div class="ev-text">${step.msg}<small>${step.detail||''}</small></div>`;
+    trace.appendChild(div);
+    trace.scrollTop=trace.scrollHeight;
+    while(trace.children.length>60)trace.removeChild(trace.firstChild);
+  }
+
+  _updateCallStack(step){
+    const cs=document.getElementById('call-stack');
+    if(step.type==='recurse'){
+      this.callStack.push({v:step.v,depth:step.depth});
+      cs.innerHTML='';
+      this.callStack.slice().reverse().forEach((frame,ri)=>{
+        const i=this.callStack.length-1-ri;
+        const div=document.createElement('div');
+        div.className='cs-frame'+(i===this.callStack.length-1?' active':'');
+        div.innerHTML=`<div class="cs-depth">${frame.depth}</div><div class="cs-text">graphColor(v=${frame.v})</div><div class="cs-badge a">running</div>`;
+        cs.appendChild(div);
+      });
+    } else if(step.type==='backtrack'||step.type==='fail_vertex'){
+      if(this.callStack.length>0)this.callStack.pop();
+      cs.innerHTML='';
+      this.callStack.slice().reverse().forEach((frame,ri)=>{
+        const i=this.callStack.length-1-ri;
+        const div=document.createElement('div');
+        div.className='cs-frame'+(i===this.callStack.length-1?' active':'');
+        div.innerHTML=`<div class="cs-depth">${frame.depth}</div><div class="cs-text">graphColor(v=${frame.v})</div><div class="cs-badge ${step.type==='backtrack'?'r':'g'}">resumed</div>`;
+        cs.appendChild(div);
+      });
+    } else if(step.type==='success'){
+      cs.innerHTML='<div class="cs-frame active" style="border-color:var(--green)"><div class="cs-depth">✓</div><div class="cs-text">All vertices colored!</div><div class="cs-badge g">DONE</div></div>';
+    }
+  }
+
+  update(step){
+    if(step.cs)this._renderColorBar(step.cs);
+    this._addTrace(step);
+    this._updateCallStack(step);
+    // Update title
+    const titles={
+      assign:`Assigning: v${step.v} → ${step.c>0?COLOR_NAMES[step.c-1]:''}`,
+      check:`Checking: v${step.v} color ${step.c>0?COLOR_NAMES[step.c-1]:'?'}`,
+      backtrack:`⚠ Backtracking at v${step.v}!`,
+      success:'✓ Solution Found!',
+      fail:'✗ No Solution',
+      info:'Running…',
+      recurse:`Recursing into v${step.v}`,
+      fail_vertex:`v${step.v}: all colors failed`
+    };
+    document.getElementById('exp-title').textContent=titles[step.type]||'Running…';
+  }
+}
+
+// ── APP ──────────────────────────────────────────────────
+
+(function(){
+  let algo='backtracking', presetKey='maharashtra';
+  let gen=null, running=false, tid=null;
+  let steps=0, backtracks=0, assigns=0, checks=0;
+  const SPEED={1:1200,2:600,3:250,4:80,5:20};
+
+  const svg=document.getElementById('graph-svg');
+  const R=new Renderer(svg);
+  let EX=new Explainer(PRESETS.maharashtra.names);
+
+  function init(){
+    loadPreset('maharashtra');
+    updateAlgoUI('backtracking');
+    document.getElementById('code-pre').innerHTML=PSEUDO.bt;
+    updateLegend(0);
+    bind();
+  }
+
+  function loadPreset(key){
+    stopRun();clearBanner();
+    if(key==='custom'){document.getElementById('modal-ov').style.display='flex';return}
+    presetKey=key;
+    const p=PRESETS[key];
+    R.load(p);
+    EX=new Explainer(p.names||Array.from({length:p.n},(_,i)=>`V${i}`));
+    EX.reset();
+    document.getElementById('s-v').textContent=p.n;
+    document.getElementById('s-e').textContent=p.edges.length;
+    resetCounters();
+    log(`Graph loaded: ${p.label} — ${p.n} vertices, ${p.edges.length} edges`,'li');
+    setPill('Graph loaded! Press ▶ Run to visualize backtracking.','');
+  }
+
+  function buildCustom(){
+    const n=parseInt(document.getElementById('cv').value)||5;
+    const raw=document.getElementById('ce').value;
+    const edges=raw.split(',').map(s=>{const[a,b]=s.trim().split('-').map(Number);return[a,b]}).filter(([a,b])=>!isNaN(a)&&!isNaN(b)&&a!==b);
+    PRESETS.custom={label:'Custom',n,names:null,edges,pos:null};
+    presetKey='custom';
+    R.load(PRESETS.custom);
+    EX=new Explainer(Array.from({length:n},(_,i)=>`V${i}`));
+    EX.reset();
+    document.getElementById('s-v').textContent=n;
+    document.getElementById('s-e').textContent=edges.length;
+    resetCounters();
+    document.getElementById('modal-ov').style.display='none';
+    log(`Custom: ${n} vertices, ${edges.length} edges`,'li');
+    setPill('Custom graph ready! Press ▶ Run.','');
+  }
+
+  function resetCounters(){
+    steps=backtracks=assigns=checks=0;
+    ['s-st','s-bt','s-c','bt-c','as-c','ch-c'].forEach(id=>document.getElementById(id).textContent='0');
+    gen=null;
+  }
+
+  function makeGen(){
+    const m=4; // fixed at 4 colors — enough for any planar map
+    if(algo==='backtracking')return btGen(R.adj,R.n,m);
+    if(algo==='greedy')return greedyGen(R.adj,R.n);
+    return wpGen(R.adj,R.n);
+  }
+
+  function tick(){
+    if(!gen){R.clearAll();resetCounters();EX.reset();gen=makeGen();log(`── ${ALGO_META[algo].name} started ──`,'li')}
+    const res=gen.next();
+    if(res.done){stopRun();return}
+    const s=res.value;
+    steps++;document.getElementById('s-st').textContent=steps;
+
+    if(s.cs){
+      R.applyColors(s.cs);
+      const used=new Set(s.cs.filter(x=>x>0)).size;
+      document.getElementById('s-c').textContent=used;
+      updateLegend(used);
+    }
+
+    // Visual on graph
+    const conflicts=s.type==='check'&&s.c?R.adj[s.v]?.filter(u=>R.colorState[u]===s.c)||[]:[];
+    if(s.v>=0){R.highlightEdges(s.v,conflicts);R.flashNode(s.v,s.type)}
+
+    // Counts
+    if(s.type==='assign'){assigns++;document.getElementById('as-c').textContent=assigns}
+    if(s.type==='check'){checks++;document.getElementById('ch-c').textContent=checks}
+    if(s.type==='backtrack'){backtracks++;document.getElementById('s-bt').textContent=backtracks;document.getElementById('bt-c').textContent=backtracks}
+
+    // Pill
+    const pillClass={assign:'assign',check:'check',backtrack:'backtrack',success:'success',fail:'fail'}[s.type]||'';
+    setPill(s.msg,pillClass);
+
+    // Explainer
+    EX.update(s);
+
+    // Log
+    const logCls={assign:'la',check:'lc',backtrack:'lb',success:'ls',fail:'lf',info:'li'}[s.type]||'li';
+    log(s.msg,logCls);
+
+    if(s.type==='success'){stopRun();R.edgeEls.forEach(l=>l.classList.remove('conflict','highlight'));showBanner('s',s.msg)}
+    if(s.type==='fail'){stopRun();showBanner('f',s.msg)}
+  }
+
+  function startRun(){
+    if(running){stopRun();return}
+    running=true;document.getElementById('btn-run').textContent='⏸ Pause';
+    const spd=SPEED[parseInt(document.getElementById('sp-sl').value)];
+    tid=setInterval(tick,spd);
+  }
+  function stopRun(){
+    running=false;document.getElementById('btn-run').textContent='▶ Run';
+    if(tid){clearInterval(tid);tid=null}
+  }
+
+  function log(msg,cls='li'){
+    const lb=document.getElementById('log-box');
+    const d=document.createElement('div');d.className='le '+cls;d.textContent=msg;
+    lb.appendChild(d);lb.scrollTop=lb.scrollHeight;
+    while(lb.children.length>150)lb.removeChild(lb.firstChild);
+  }
+
+  function setPill(msg,type){
+    const p=document.getElementById('step-pill');p.textContent=msg;p.className=type||'';
+  }
+
+  function showBanner(type,msg){
+    clearBanner();
+    const d=document.createElement('div');d.id='rb';d.className='rb '+type;d.textContent=msg;
+    document.getElementById('canvas-wrap').appendChild(d);
+  }
+  function clearBanner(){const b=document.getElementById('rb');if(b)b.remove()}
+
+  function updateAlgoUI(name){
+    const m=ALGO_META[name];
+    document.getElementById('a-name').textContent=m.name;
+    document.getElementById('a-time').textContent=m.time;
+    document.getElementById('a-space').textContent=m.space;
+    document.getElementById('a-desc').textContent=m.desc;
+  }
+
+  function updateLegend(n){
+    const w=document.getElementById('legend-wrap');w.innerHTML='';
+    if(n===0){w.innerHTML='<span style="color:var(--muted);font-size:10px">Run to see colors</span>';return}
+    for(let i=1;i<=n;i++){
+      const item=document.createElement('div');item.className='leg-item';
+      const dot=document.createElement('div');dot.className='leg-dot';dot.style.background=COLORS[(i-1)%COLORS.length];
+      const lbl=document.createElement('span');lbl.textContent=`${COLOR_NAMES[i-1]}`;
+      item.appendChild(dot);item.appendChild(lbl);w.appendChild(item);
+    }
+  }
+
+  function bind(){
+    // algo tabs
+    document.querySelectorAll('.apill').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        document.querySelectorAll('.apill').forEach(b=>b.classList.remove('on'));
+        btn.classList.add('on');algo=btn.dataset.algo;
+        stopRun();gen=null;R.clearAll();EX.reset();
+        updateAlgoUI(algo);
+        log(`Switched to ${ALGO_META[algo].name}`,'li');
+        setPill(`${ALGO_META[algo].name} ready. Press ▶ Run.`,'');
+      });
+    });
+
+    // presets
+    document.querySelectorAll('.pb').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        document.querySelectorAll('.pb').forEach(b=>b.classList.remove('on'));
+        btn.classList.add('on');loadPreset(btn.dataset.preset);
+      });
+    });
+
+    // code tabs
+    document.querySelectorAll('.ctab').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        document.querySelectorAll('.ctab').forEach(b=>b.classList.remove('on'));
+        btn.classList.add('on');document.getElementById('code-pre').innerHTML=PSEUDO[btn.dataset.code];
+      });
+    });
+
+    document.getElementById('btn-run').addEventListener('click',startRun);
+    document.getElementById('btn-step').addEventListener('click',()=>{stopRun();tick()});
+    document.getElementById('btn-reset').addEventListener('click',()=>{
+      stopRun();gen=null;R.clearAll();resetCounters();EX.reset();
+      log('Reset.','li');setPill('Reset. Press ▶ Run or Step to restart.','');clearBanner();
+    });
+
+    document.getElementById('sp-sl').addEventListener('input',e=>{
+      const labs=['','Very Slow','Slow','Medium','Fast','Fastest'];
+      document.getElementById('spv').textContent=labs[e.target.value];
+      if(running){stopRun();startRun()}
+    });
+
+    document.getElementById('modal-ok').addEventListener('click',buildCustom);
+    document.getElementById('modal-cancel').addEventListener('click',()=>{
+      document.getElementById('modal-ov').style.display='none';
+      document.querySelectorAll('.pb').forEach(b=>b.classList.toggle('on',b.dataset.preset===presetKey));
+    });
+
+    document.addEventListener('keydown',e=>{
+      if(e.target.tagName==='INPUT')return;
+      if(e.code==='Space'){e.preventDefault();startRun()}
+      if(e.code==='KeyS'){stopRun();tick()}
+      if(e.code==='KeyR'){stopRun();gen=null;R.clearAll();resetCounters();EX.reset();log('Reset.','li');setPill('Reset.','');clearBanner()}
+    });
+
+    let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(PRESETS[presetKey])R.load(PRESETS[presetKey])},200)});
+  }
+
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
+  else init();
+})();
+</script>
+</body>
+</html>
